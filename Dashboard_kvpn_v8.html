@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dashboard Kinh Doanh</title>
+<style>
+  /* Reset & base */
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0; padding: 0;
+    background: #f5f7fa;
+    color: #333;
+  }
+  h1, h2, h3 {
+    margin: 0 0 0.5em 0;
+  }
+  a {
+    color: #0078d7;
+    text-decoration: none;
+  }
+  a:hover {
+    text-decoration: underline;
+  }
+  /* Container */
+  .container {
+    max-width: 1200px;
+    margin: 1rem auto;
+    padding: 0 1rem 3rem 1rem;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 1rem;
+  }
+  /* Filters */
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    justify-content: center;
+  }
+  .filter-group {
+    display: flex;
+    flex-direction: column;
+    min-width: 140px;
+  }
+  label {
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+  }
+  select {
+    padding: 0.4rem 0.5rem;
+    border-radius: 4px;
+    border: 1px solid #ccc;
+    font-size: 1rem;
+  }
+  /* KPI Cards */
+  .kpi-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    justify-content: center;
+    margin-bottom: 2rem;
+  }
+  .kpi-card {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.1);
+    padding: 1rem 1.5rem;
+    flex: 1 1 180px;
+    min-width: 180px;
+    text-align: center;
+  }
+  .kpi-card h3 {
+    font-size: 1.1rem;
+    color: #555;
+    margin-bottom: 0.5rem;
+  }
+  .kpi-card .value {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #0078d7;
+  }
+  /* Chart container */
+  #charts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2rem;
+    justify-content: center;
+    margin-bottom: 2rem;
+  }
+  .chart-wrapper {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.1);
+    padding: 1rem;
+    flex: 1 1 500px;
+    min-width: 300px;
+  }
+  .chart-wrapper h3 {
+    margin-bottom: 1rem;
+    text-align: center;
+  }
+  /* Table */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.1);
+  }
+  thead {
+    background: #0078d7;
+    color: white;
+  }
+  thead th {
+    padding: 0.75rem 0.5rem;
+    font-weight: 600;
+    font-size: 0.9rem;
+    text-align: center;
+    border-right: 1px solid rgba(255,255,255,0.3);
+  }
+  thead th:last-child {
+    border-right: none;
+  }
+  tbody td {
+    padding: 0.5rem 0.4rem;
+    font-size: 0.85rem;
+    text-align: center;
+    border-bottom: 1px solid #ddd;
+    border-right: 1px solid #eee;
+  }
+  tbody td:last-child {
+    border-right: none;
+  }
+  tbody tr:nth-child(even) {
+    background: #f9f9f9;
+  }
+  tbody tr:hover {
+    background: #e6f0ff;
+  }
+  /* Footer */
+  footer {
+    margin-top: 2rem;
+    text-align: center;
+    font-size: 0.9rem;
+    color: #666;
+  }
+  footer a {
+    font-weight: 600;
+  }
+  /* Status */
+  #status {
+    margin-top: 0.5rem;
+    font-size: 0.9rem;
+    color: #666;
+    text-align: center;
+  }
+  #status.error {
+    color: #d93025;
+  }
+  /* Responsive */
+  @media (max-width: 768px) {
+    .filters {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    #charts {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .kpi-cards {
+      flex-direction: column;
+      align-items: stretch;
+    }
+  }
+  /* Screen reader only */
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0,0,0,0);
+    border: 0;
+  }
+  /* Refresh button */
+  #refresh-button {
+    display: block;
+    margin: 0 auto 1rem auto;
+    padding: 0.5rem 1.2rem;
+    font-size: 1rem;
+    font-weight: 600;
+    color: white;
+    background-color: #0078d7;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+  }
+  #refresh-button:hover {
+    background-color: #005ea2;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Dashboard Kinh Doanh</h1>
+    <div id="status">Đang tải dữ liệu...</div>
+  </header>
+
+  <section class="filters" aria-label="Bộ lọc dữ liệu">
+    <div class="filter-group">
+      <label for="filter-employee">Nhân viên</label>
+      <select id="filter-employee" aria-controls="data-table"></select>
+    </div>
+    <div class="filter-group">
+      <label for="filter-year">Năm</label>
+      <select id="filter-year" aria-controls="data-table"></select>
+    </div>
+    <div class="filter-group">
+      <label for="filter-month">Tháng</label>
+      <select id="filter-month" aria-controls="data-table"></select>
+    </div>
+    <div class="filter-group">
+      <label for="filter-type">Loại hình</label>
+      <select id="filter-type" aria-controls="data-table">
+        <option value="">Tất cả</option>
+        <option value="GHCN">GHCN</option>
+        <option value="Bán mới">Bán mới</option>
+      </select>
+    </div>
+  </section>
+
+  <button id="refresh-button" aria-label="Làm mới dữ liệu">Làm mới</button>
+
+  <section class="kpi-cards" aria-label="Các chỉ số KPI">
+    <div class="kpi-card" id="kpi-total-plan">
+      <h3>Tổng kế hoạch</h3>
+      <div class="value">0</div>
+    </div>
+    <div class="kpi-card" id="kpi-total-source">
+      <h3>Tổng bố trí nguồn</h3>
+      <div class="value">0</div>
+    </div>
+    <div class="kpi-card" id="kpi-total-actual">
+      <h3>Tổng thực hiện</h3>
+      <div class="value">0</div>
+    </div>
+    <div class="kpi-card" id="kpi-rate-actual-plan">
+      <h3>Tỷ lệ thực hiện so với kế hoạch (%)</h3>
+      <div class="value">0%</div>
+    </div>
+    <div class="kpi-card" id="kpi-rate-source-plan">
+      <h3>Tỷ lệ bố trí nguồn so với kế hoạch (%)</h3>
+      <div class="value">0%</div>
+    </div>
+    <div class="kpi-card" id="kpi-diff-plan-actual">
+      <h3>Chênh lệch kế hoạch - thực hiện</h3>
+      <div class="value">0</div>
+    </div>
+    <div class="kpi-card" id="kpi-diff-plan-source">
+      <h3>Chênh lệch kế hoạch - bố trí nguồn</h3>
+      <div class="value">0</div>
+    </div>
+    <div class="kpi-card" id="kpi-total-opportunities">
+      <h3>Số cơ hội tạo mới</h3>
+      <div class="value">0</div>
+    </div>
+  </section>
+
+  <section id="charts" aria-label="Biểu đồ dữ liệu">
+    <div class="chart-wrapper">
+      <h3>So sánh Kế hoạch, Bố trí nguồn, Thực hiện</h3>
+      <canvas id="chart-comparison" aria-label="Biểu đồ so sánh Kế hoạch, Bố trí nguồn, Thực hiện" role="img"></canvas>
+    </div>
+    <div class="chart-wrapper">
+      <h3>Tỷ lệ phần trăm Thực hiện và Bố trí nguồn so với Kế hoạch</h3>
+      <canvas id="chart-ratio" aria-label="Biểu đồ tỷ lệ phần trăm" role="img"></canvas>
+    </div>
+    <div class="chart-wrapper">
+      <h3>Thực hiện theo tháng</h3>
+      <canvas id="chart-monthly" aria-label="Biểu đồ thực hiện theo tháng" role="img"></canvas>
+    </div>
+    <div class="chart-wrapper">
+      <h3>Thực hiện theo nhân viên</h3>
+      <canvas id="chart-employee" aria-label="Biểu đồ thực hiện theo nhân viên" role="img"></canvas>
+    </div>
+  </section>
+
+  <section aria-label="Bảng dữ liệu chi tiết">
+    <table id="data-table" role="grid" aria-describedby="table-desc">
+      <caption id="table-desc" class="sr-only">Bảng chi tiết dữ liệu kinh doanh</caption>
+      <thead>
+        <tr>
+          <th scope="col">Năm</th>
+          <th scope="col">Tháng</th>
+          <th scope="col">Nhân viên thực hiện</th>
+          <th scope="col">Tổng kế hoạch</th>
+          <th scope="col">Tổng bố trí nguồn</th>
+          <th scope="col">Tổng thực hiện</th>
+          <th scope="col">Kế hoạch GHCN</th>
+          <th scope="col">Bố trí nguồn GHCN</th>
+          <th scope="col">Thực hiện gia hạn</th>
+          <th scope="col">Kế hoạch Bán mới</th>
+          <th scope="col">Bố trí nguồn bán mới</th>
+          <th scope="col">Thực hiện Bán mới</th>
+          <th scope="col">Số lượng cơ hội tạo mới</th>
+          <th scope="col">Đã bố trí</th>
+          <th scope="col">Đồng ý bố trí</th>
+          <th scope="col">Xem xét bố trí</th>
+          <th scope="col">Tiếp cận và đề xuất</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Dữ liệu sẽ được chèn ở đây -->
+      </tbody>
+      <tfoot>
+        <tr style="font-weight: 700; background-color: #e0e7ff;">
+          <td colspan="3" style="text-align:center;">Tổng</td>
+          <td id="footer-total-plan">0</td>
+          <td id="footer-total-source">0</td>
+          <td id="footer-total-actual">0</td>
+          <td id="footer-plan-ghcn">0</td>
+          <td id="footer-source-ghcn">0</td>
+          <td id="footer-actual-ghcn">0</td>
+          <td id="footer-plan-newsale">0</td>
+          <td id="footer-source-newsale">0</td>
+          <td id="footer-actual-newsale">0</td>
+          <td id="footer-opportunities">0</td>
+          <td id="footer-arranged">0</td>
+          <td id="footer-agreed">0</td>
+          <td id="footer-considered">0</td>
+          <td id="footer-approached">0</td>
+        </tr>
+      </tfoot>
+    </table>
+  </section>
+
+  <footer>
+    <p><a href="https://docs.google.com/spreadsheets/d/e/2PACX-1vQgaBZ3WEwAUJOhdXrIY5zFgVPHBM0Bd5_TyZD9TzpDv7j_t1Rjme5Nzz3jNfvj6cn96PH-9Puog1Q1/pubhtml" target="_blank" rel="noopener noreferrer">Xem nguồn dữ liệu Google Sheets</a></p>
+    <p id="last-updated">Cập nhật lần cuối: --</p>
+  </footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  // Link CSV công khai chuyển từ pubhtml sang pub?gid=...&single=true&output=csv
+  const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQgaBZ3WEwAUJOhdXrIY5zFgVPHBM0Bd5_TyZD9TzpDv7j_t1Rjme5Nzz3jNfvj6cn96PH-9Puog1Q1/pub?gid=1219022857&single=true&output=csv';
+
+  // Các phần tử DOM
+  const statusEl = document.getElementById('status');
+  const filterEmployee = document.getElementById('filter-employee');
+  const filterYear = document.getElementById('filter-year');
+  const filterMonth = document.getElementById('filter-month');
+  const filterType = document.getElementById('filter-type');
+  const tbody = document.querySelector('#data-table tbody');
+  const lastUpdatedEl = document.getElementById('last-updated');
+  const refreshButton = document.getElementById('refresh-button');
+
+  // KPI elements
+  const kpiTotalPlan = document.querySelector('#kpi-total-plan .value');
+  const kpiTotalSource = document.querySelector('#kpi-total-source .value');
+  const kpiTotalActual = document.querySelector('#kpi-total-actual .value');
+  const kpiRateActualPlan = document.querySelector('#kpi-rate-actual-plan .value');
+  const kpiRateSourcePlan = document.querySelector('#kpi-rate-source-plan .value');
+  const kpiDiffPlanActual = document.querySelector('#kpi-diff-plan-actual .value');
+  const kpiDiffPlanSource = document.querySelector('#kpi-diff-plan-source .value');
+  const kpiTotalOpportunities = document.querySelector('#kpi-total-opportunities .value');
+
+  // Footer totals elements
+  const footerTotalPlan = document.getElementById('footer-total-plan');
+  const footerTotalSource = document.getElementById('footer-total-source');
+  const footerTotalActual = document.getElementById('footer-total-actual');
+  const footerPlanGHCN = document.getElementById('footer-plan-ghcn');
+  const footerSourceGHCN = document.getElementById('footer-source-ghcn');
+  const footerActualGHCN = document.getElementById('footer-actual-ghcn');
+  const footerPlanNewSale = document.getElementById('footer-plan-newsale');
+  const footerSourceNewSale = document.getElementById('footer-source-newsale');
+  const footerActualNewSale = document.getElementById('footer-actual-newsale');
+  const footerOpportunities = document.getElementById('footer-opportunities');
+  const footerArranged = document.getElementById('footer-arranged');
+  const footerAgreed = document.getElementById('footer-agreed');
+  const footerConsidered = document.getElementById('footer-considered');
+  const footerApproached = document.getElementById('footer-approached');
+
+  // Chart.js instances
+  let chartMonthly = null;
+  let chartEmployee = null;
+  let chartComparison = null;
+  let chartRatio = null;
+
+  // Dữ liệu gốc sau khi parse
+  let rawDataRows = [];
+
+  // Hàm chuẩn hóa text: bỏ dấu, viết thường, trim
+  function normalizeText(value) {
+    return String(value || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+  }
+
+  // Hàm chuyển số kiểu Việt Nam (có thể có dấu phẩy, dấu chấm) sang Number
+  function parseVietnameseNumber(str) {
+    if (!str) return 0;
+    let s = String(str).trim();
+    s = s.replace(/\./g, '').replace(/,/g, '.');
+    let n = Number(s);
+    return isNaN(n) ? 0 : n;
+  }
+
+  // Hàm parse CSV đơn giản, trả về mảng mảng string
+  function parseCSV(text) {
+    const rows = [];
+    const lines = text.split(/\r?\n/);
+    for (let line of lines) {
+      if (!line.trim()) {
+        rows.push([]);
+        continue;
+      }
+      const row = [];
+      let current = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const c = line[i];
+        if (c === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            current += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (c === ',' && !inQuotes) {
+          row.push(current);
+          current = '';
+        } else {
+          current += c;
+        }
+      }
+      row.push(current);
+      rows.push(row);
+    }
+    return rows;
+  }
+
+  // Hàm tìm dòng tiêu đề thực tế dựa trên cột chứa "Nhân viên thực hiện"
+  function findHeaderIndex(rows) {
+    return rows.findIndex(row =>
+      row.some(cell => normalizeText(cell).includes('nhan vien thuc hien') || normalizeText(cell).includes('nhân viên thực hiện'))
+    );
+  }
+
+  // Chuẩn hóa 1 dòng dữ liệu thành object với kiểu dữ liệu đúng
+  function normalizeRow(row) {
+    return {
+      year: parseInt(row[0]) || 0,
+      month: normalizeText(row[1]).replace('thang ', '') || '',
+      employee: row[2] || '',
+      totalPlan: parseVietnameseNumber(row[3]),
+      totalSource: parseVietnameseNumber(row[4]),
+      totalActual: parseVietnameseNumber(row[5]),
+      planGHCN: parseVietnameseNumber(row[6]),
+      sourceGHCN: parseVietnameseNumber(row[7]),
+      actualGHCN: parseVietnameseNumber(row[8]),
+      planNewSale: parseVietnameseNumber(row[9]),
+      sourceNewSale: parseVietnameseNumber(row[10]),
+      actualNewSale: parseVietnameseNumber(row[11]),
+      opportunities: parseVietnameseNumber(row[12]),
+      arranged: parseVietnameseNumber(row[13]),
+      agreed: parseVietnameseNumber(row[14]),
+      considered: parseVietnameseNumber(row[15]),
+      approached: parseVietnameseNumber(row[16])
+    };
+  }
+
+  // Lấy danh sách giá trị duy nhất từ mảng object theo key
+  function uniqueValues(data, key) {
+    const set = new Set();
+    data.forEach(item => {
+      if (item[key] !== undefined && item[key] !== null && item[key] !== '') {
+        set.add(item[key]);
+      }
+    });
+    return Array.from(set).sort((a,b) => {
+      if(typeof a === 'number' && typeof b === 'number') return a - b;
+      if(typeof a === 'string' && typeof b === 'string') return a.localeCompare(b);
+      return 0;
+    });
+  }
+
+  // Chuyển tháng dạng "Tháng 1" hoặc "1" thành số 1
+  function parseMonth(value) {
+    if (!value) return 0;
+    let s = String(value).toLowerCase().trim();
+    s = s.replace('thang ', '').replace('tháng ', '');
+    let n = parseInt(s);
+    return isNaN(n) ? 0 : n;
+  }
+
+  // Format số kiểu Việt Nam có dấu phân cách hàng nghìn
+  function formatNumberVN(num) {
+    return num.toLocaleString('vi-VN');
+  }
+
+  // Format phần trăm với 1 chữ số thập phân
+  function formatPercent(num) {
+    return (num * 100).toFixed(1) + '%';
+  }
+
+  // Cập nhật bộ lọc theo dữ liệu hiện có
+  function updateFilters(data) {
+    // Nhân viên
+    const employees = uniqueValues(data, 'employee');
+    fillSelectOptions(filterEmployee, employees, 'Tất cả');
+
+    // Năm
+    const years = uniqueValues(data, 'year');
+    fillSelectOptions(filterYear, years, 'Tất cả');
+
+    // Tháng
+    const monthsRaw = uniqueValues(data, 'month');
+    const months = monthsRaw.map(m => ({raw: m, num: parseMonth(m)}))
+      .filter(m => m.num > 0)
+      .sort((a,b) => a.num - b.num)
+      .map(m => m.raw);
+    fillSelectOptions(filterMonth, months, 'Tất cả');
+  }
+
+  // Điền option cho select, thêm option mặc định "Tất cả" nếu có
+  function fillSelectOptions(selectEl, values, defaultLabel) {
+    const currentValue = selectEl.value;
+    selectEl.innerHTML = '';
+    if (defaultLabel) {
+      const opt = document.createElement('option');
+      opt.value = '';
+      opt.textContent = defaultLabel;
+      selectEl.appendChild(opt);
+    }
+    values.forEach(v => {
+      const opt = document.createElement('option');
+      opt.value = v;
+      opt.textContent = v;
+      selectEl.appendChild(opt);
+    });
+    if (values.includes(currentValue)) {
+      selectEl.value = currentValue;
+    }
+  }
+
+  // Lọc dữ liệu theo bộ lọc hiện tại
+  function filterData(data) {
+    const emp = filterEmployee.value.trim();
+    const year = filterYear.value.trim();
+    const month = filterMonth.value.trim();
+    const type = filterType.value.trim();
+
+    return data.filter(item => {
+      if (emp && item.employee !== emp) return false;
+      if (year && String(item.year) !== year) return false;
+      if (month && item.month !== month) return false;
+      if (type) {
+        if (type === 'GHCN') {
+          if (item.planGHCN <= 0) return false;
+        } else if (type === 'Bán mới') {
+          if (item.planNewSale <= 0) return false;
+        }
+      }
+      return true;
+    });
+  }
+
+  // Cập nhật KPI theo dữ liệu lọc
+  function updateKPI(data) {
+    const summary = data.reduce((acc, row) => {
+      acc.totalPlan += row.totalPlan;
+      acc.totalSource += row.totalSource;
+      acc.totalActual += row.totalActual;
+      acc.totalOpportunities += row.opportunities;
+      return acc;
+    }, {totalPlan: 0, totalSource: 0, totalActual: 0, totalOpportunities: 0});
+
+    kpiTotalPlan.textContent = formatNumberVN(summary.totalPlan);
+    kpiTotalSource.textContent = formatNumberVN(summary.totalSource);
+    kpiTotalActual.textContent = formatNumberVN(summary.totalActual);
+    kpiTotalOpportunities.textContent = formatNumberVN(summary.totalOpportunities);
+
+    // Tính tỷ lệ thực hiện so với kế hoạch
+    let rateActualPlan = 0;
+    if (summary.totalPlan > 0) {
+      rateActualPlan = summary.totalActual / summary.totalPlan;
+    }
+    kpiRateActualPlan.textContent = formatPercent(rateActualPlan);
+
+    // Tính tỷ lệ bố trí nguồn so với kế hoạch
+    let rateSourcePlan = 0;
+    if (summary.totalPlan > 0) {
+      rateSourcePlan = summary.totalSource / summary.totalPlan;
+    }
+    kpiRateSourcePlan.textContent = formatPercent(rateSourcePlan);
+
+    // Chênh lệch kế hoạch - thực hiện
+    const diffPlanActual = summary.totalPlan - summary.totalActual;
+    kpiDiffPlanActual.textContent = formatNumberVN(diffPlanActual);
+
+    // Chênh lệch kế hoạch - bố trí nguồn
+    const diffPlanSource = summary.totalPlan - summary.totalSource;
+    kpiDiffPlanSource.textContent = formatNumberVN(diffPlanSource);
+  }
+
+  // Cập nhật footer tổng các cột trong bảng
+  function updateFooterTotals(data) {
+    const totals = data.reduce((acc, row) => {
+      acc.totalPlan += row.totalPlan;
+      acc.totalSource += row.totalSource;
+      acc.totalActual += row.totalActual;
+      acc.planGHCN += row.planGHCN;
+      acc.sourceGHCN += row.sourceGHCN;
+      acc.actualGHCN += row.actualGHCN;
+      acc.planNewSale += row.planNewSale;
+      acc.sourceNewSale += row.sourceNewSale;
+      acc.actualNewSale += row.actualNewSale;
+      acc.opportunities += row.opportunities;
+      acc.arranged += row.arranged;
+      acc.agreed += row.agreed;
+      acc.considered += row.considered;
+      acc.approached += row.approached;
+      return acc;
+    }, {
+      totalPlan: 0, totalSource: 0, totalActual: 0,
+      planGHCN: 0, sourceGHCN: 0, actualGHCN: 0,
+      planNewSale: 0, sourceNewSale: 0, actualNewSale: 0,
+      opportunities: 0, arranged: 0, agreed: 0, considered: 0, approached: 0
+    });
+
+    footerTotalPlan.textContent = formatNumberVN(totals.totalPlan);
+    footerTotalSource.textContent = formatNumberVN(totals.totalSource);
+    footerTotalActual.textContent = formatNumberVN(totals.totalActual);
+    footerPlanGHCN.textContent = formatNumberVN(totals.planGHCN);
+    footerSourceGHCN.textContent = formatNumberVN(totals.sourceGHCN);
+    footerActualGHCN.textContent = formatNumberVN(totals.actualGHCN);
+    footerPlanNewSale.textContent = formatNumberVN(totals.planNewSale);
+    footerSourceNewSale.textContent = formatNumberVN(totals.sourceNewSale);
+    footerActualNewSale.textContent = formatNumberVN(totals.actualNewSale);
+    footerOpportunities.textContent = formatNumberVN(totals.opportunities);
+    footerArranged.textContent = formatNumberVN(totals.arranged);
+    footerAgreed.textContent = formatNumberVN(totals.agreed);
+    footerConsidered.textContent = formatNumberVN(totals.considered);
+    footerApproached.textContent = formatNumberVN(totals.approached);
+  }
+
+  // Cập nhật bảng dữ liệu chi tiết
+  function updateTable(data) {
+    tbody.innerHTML = '';
+    if (!data.length) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 17;
+      td.style.textAlign = 'center';
+      td.textContent = 'Không có dữ liệu phù hợp.';
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      updateFooterTotals([]);
+      return;
+    }
+    data.forEach(row => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${row.year}</td>
+        <td>${row.month}</td>
+        <td>${row.employee}</td>
+        <td>${formatNumberVN(row.totalPlan)}</td>
+        <td>${formatNumberVN(row.totalSource)}</td>
+        <td>${formatNumberVN(row.totalActual)}</td>
+        <td>${formatNumberVN(row.planGHCN)}</td>
+        <td>${formatNumberVN(row.sourceGHCN)}</td>
+        <td>${formatNumberVN(row.actualGHCN)}</td>
+        <td>${formatNumberVN(row.planNewSale)}</td>
+        <td>${formatNumberVN(row.sourceNewSale)}</td>
+        <td>${formatNumberVN(row.actualNewSale)}</td>
+        <td>${formatNumberVN(row.opportunities)}</td>
+        <td>${formatNumberVN(row.arranged)}</td>
+        <td>${formatNumberVN(row.agreed)}</td>
+        <td>${formatNumberVN(row.considered)}</td>
+        <td>${formatNumberVN(row.approached)}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+    updateFooterTotals(data);
+  }
+
+  // Cập nhật biểu đồ theo dữ liệu lọc
+  function updateCharts(data) {
+    // Biểu đồ theo tháng (tổng kế hoạch, bố trí nguồn, thực hiện)
+    const monthlyMap = new Map();
+    data.forEach(row => {
+      const key = `${row.year}-${row.month}`;
+      if (!monthlyMap.has(key)) {
+        monthlyMap.set(key, {plan:0, source:0, actual:0});
+      }
+      const obj = monthlyMap.get(key);
+      obj.plan += row.totalPlan;
+      obj.source += row.totalSource;
+      obj.actual += row.totalActual;
+    });
+    const monthlyEntries = Array.from(monthlyMap.entries()).sort((a,b) => {
+      const [y1,m1] = a[0].split('-');
+      const [y2,m2] = b[0].split('-');
+      if (y1 !== y2) return y1 - y2;
+      return parseMonth(m1) - parseMonth(m2);
+    });
+    const labelsMonth = monthlyEntries.map(e => e[0].replace('-', ' Tháng '));
+    const dataPlanMonth = monthlyEntries.map(e => e[1].plan);
+    const dataSourceMonth = monthlyEntries.map(e => e[1].source);
+    const dataActualMonth = monthlyEntries.map(e => e[1].actual);
+
+    // Biểu đồ theo nhân viên (tổng thực hiện)
+    const employeeMap = new Map();
+    data.forEach(row => {
+      if (!employeeMap.has(row.employee)) {
+        employeeMap.set(row.employee, {plan:0, source:0, actual:0});
+      }
+      const obj = employeeMap.get(row.employee);
+      obj.plan += row.totalPlan;
+      obj.source += row.totalSource;
+      obj.actual += row.totalActual;
+    });
+    const employeeEntries = Array.from(employeeMap.entries()).sort((a,b) => b[1].actual - a[1].actual);
+    const labelsEmp = employeeEntries.map(e => e[0]);
+    const dataPlanEmp = employeeEntries.map(e => e[1].plan);
+    const dataSourceEmp = employeeEntries.map(e => e[1].source);
+    const dataActualEmp = employeeEntries.map(e => e[1].actual);
+
+    // Biểu đồ so sánh Kế hoạch, Bố trí nguồn, Thực hiện (tổng)
+    const totalPlanSum = data.reduce((acc, r) => acc + r.totalPlan, 0);
+    const totalSourceSum = data.reduce((acc, r) => acc + r.totalSource, 0);
+    const totalActualSum = data.reduce((acc, r) => acc + r.totalActual, 0);
+
+    // Biểu đồ tỷ lệ phần trăm thực hiện và bố trí nguồn so với kế hoạch
+    let ratioActual = totalPlanSum > 0 ? totalActualSum / totalPlanSum : 0;
+    let ratioSource = totalPlanSum > 0 ? totalSourceSum / totalPlanSum : 0;
+
+    // Khởi tạo hoặc cập nhật chartMonthly
+    if (chartMonthly) {
+      chartMonthly.data.labels = labelsMonth;
+      chartMonthly.data.datasets[0].data = dataPlanMonth;
+      chartMonthly.data.datasets[1].data = dataSourceMonth;
+      chartMonthly.data.datasets[2].data = dataActualMonth;
+      chartMonthly.update();
+    } else {
+      const ctxMonth = document.getElementById('chart-monthly').getContext('2d');
+      chartMonthly = new Chart(ctxMonth, {
+        type: 'bar',
+        data: {
+          labels: labelsMonth,
+          datasets: [
+            {
+              label: 'Kế hoạch',
+              data: dataPlanMonth,
+              backgroundColor: '#0078d7'
+            },
+            {
+              label: 'Bố trí nguồn',
+              data: dataSourceMonth,
+              backgroundColor: '#ffc107'
+            },
+            {
+              label: 'Thực hiện',
+              data: dataActualMonth,
+              backgroundColor: '#28a745'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            tooltip: {
+              callbacks: {
+                label: ctx => formatNumberVN(ctx.parsed.y)
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                callback: val => formatNumberVN(val)
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // Khởi tạo hoặc cập nhật chartEmployee
+    if (chartEmployee) {
+      chartEmployee.data.labels = labelsEmp;
+      chartEmployee.data.datasets[0].data = dataActualEmp;
+      chartEmployee.update();
+    } else {
+      const ctxEmp = document.getElementById('chart-employee').getContext('2d');
+      chartEmployee = new Chart(ctxEmp, {
+        type: 'bar',
+        data: {
+          labels: labelsEmp,
+          datasets: [{
+            label: 'Tổng thực hiện',
+            data: dataActualEmp,
+            backgroundColor: '#28a745'
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            tooltip: {
+              callbacks: {
+                label: ctx => formatNumberVN(ctx.parsed.y)
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                callback: val => formatNumberVN(val)
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // Khởi tạo hoặc cập nhật chartComparison (tổng kế hoạch, bố trí nguồn, thực hiện)
+    if (chartComparison) {
+      chartComparison.data.datasets[0].data = [totalPlanSum];
+      chartComparison.data.datasets[1].data = [totalSourceSum];
+      chartComparison.data.datasets[2].data = [totalActualSum];
+      chartComparison.update();
+    } else {
+      const ctxComp = document.getElementById('chart-comparison').getContext('2d');
+      chartComparison = new Chart(ctxComp, {
+        type: 'bar',
+        data: {
+          labels: ['Tổng'],
+          datasets: [
+            {
+              label: 'Kế hoạch',
+              data: [totalPlanSum],
+              backgroundColor: '#0078d7'
+            },
+            {
+              label: 'Bố trí nguồn',
+              data: [totalSourceSum],
+              backgroundColor: '#ffc107'
+            },
+            {
+              label: 'Thực hiện',
+              data: [totalActualSum],
+              backgroundColor: '#28a745'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { position: 'top' },
+            tooltip: {
+              callbacks: {
+                label: ctx => formatNumberVN(ctx.parsed.y)
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                callback: val => formatNumberVN(val)
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // Khởi tạo hoặc cập nhật chartRatio (tỷ lệ phần trăm thực hiện và bố trí nguồn so với kế hoạch)
+    if (chartRatio) {
+      chartRatio.data.datasets[0].data = [ratioActual * 100];
+      chartRatio.data.datasets[1].data = [ratioSource * 100];
+      chartRatio.update();
+    } else {
+      const ctxRatio = document.getElementById('chart-ratio').getContext('2d');
+      chartRatio = new Chart(ctxRatio, {
+        type: 'doughnut',
+        data: {
+          labels: ['Thực hiện so với kế hoạch (%)', 'Bố trí nguồn so với kế hoạch (%)'],
+          datasets: [{
+            label: 'Tỷ lệ %',
+            data: [ratioActual * 100, ratioSource * 100],
+            backgroundColor: ['#28a745', '#ffc107'],
+            hoverOffset: 30
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            tooltip: {
+              callbacks: {
+                label: ctx => ctx.label + ': ' + ctx.parsed.toFixed(1) + '%'
+              }
+            },
+            legend: {
+              position: 'bottom'
+            }
+          }
+        }
+      });
+    }
+  }
+
+  // Cập nhật toàn bộ giao diện theo dữ liệu và bộ lọc
+  function refreshUI() {
+    const filtered = filterData(rawDataRows);
+    updateKPI(filtered);
+    updateTable(filtered);
+    updateCharts(filtered);
+  }
+
+  // Xử lý sự kiện thay đổi bộ lọc
+  function onFilterChange() {
+    refreshUI();
+  }
+
+  // Tải dữ liệu CSV từ URL
+  async function loadData() {
+    try {
+      statusEl.textContent = 'Đang tải dữ liệu...';
+      statusEl.classList.remove('error');
+      const response = await fetch(`${CSV_URL}&_=${Date.now()}`, {cache: "no-store"});
+      if (!response.ok) throw new Error(`Lỗi tải dữ liệu: ${response.status} ${response.statusText}`);
+      const text = await response.text();
+
+      // Parse CSV
+      const rows = parseCSV(text);
+
+      // Tìm dòng tiêu đề thực tế
+      const headerIndex = findHeaderIndex(rows);
+      if (headerIndex === -1) {
+        throw new Error('Không tìm thấy dòng tiêu đề chứa "Nhân viên thực hiện" trong dữ liệu CSV');
+      }
+
+      // Lấy dòng tiêu đề
+      const headerRow = rows[headerIndex];
+
+      // Lấy dữ liệu bắt đầu từ dòng ngay sau tiêu đề, lọc bỏ dòng rỗng
+      const dataRowsRaw = rows.slice(headerIndex + 1).filter(row => row.some(cell => String(cell).trim() !== ''));
+
+      // Chuẩn hóa dữ liệu
+      rawDataRows = dataRowsRaw.map(normalizeRow);
+
+      if (rawDataRows.length === 0) {
+        throw new Error('Dữ liệu sau khi xử lý không có dòng nào');
+      }
+      if (normalizeText(rawDataRows[0].employee) !== normalizeText('Nguyễn Nhất Linh')) {
+        console.warn('Dòng dữ liệu đầu tiên không phải Nguyễn Nhất Linh:', rawDataRows[0]);
+      }
+
+      // Cập nhật bộ lọc
+      updateFilters(rawDataRows);
+
+      // Cập nhật giao diện
+      refreshUI();
+
+      // Cập nhật trạng thái
+      statusEl.textContent = 'Dữ liệu đã được tải thành công.';
+      statusEl.classList.remove('error');
+
+      // Cập nhật thời gian
+      const now = new Date();
+      lastUpdatedEl.textContent = `Cập nhật lần cuối: ${now.toLocaleString('vi-VN')}`;
+    } catch (err) {
+      statusEl.textContent = `Lỗi: ${err.message}`;
+      statusEl.classList.add('error');
+      console.error(err);
+    }
+  }
+
+  // Khởi tạo sự kiện
+  function init() {
+    filterEmployee.addEventListener('change', onFilterChange);
+    filterYear.addEventListener('change', onFilterChange);
+    filterMonth.addEventListener('change', onFilterChange);
+    filterType.addEventListener('change', onFilterChange);
+
+    refreshButton.addEventListener('click', () => {
+      loadData();
+    });
+
+    loadData();
+
+    // Tự động cập nhật mỗi 5 phút
+    setInterval(loadData, 5 * 60 * 1000);
+  }
+
+  // Khởi chạy
+  init();
+
+})();
+</script>
+</body>
+</html>
